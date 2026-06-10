@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Columbas Computer College — Verify Certificate</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f5f5f5; color: #222; min-height: 100vh; padding: 1rem; }
+  .wrap { max-width: 600px; margin: 0 auto; padding: 1.5rem 0; }
+  .school-header { text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #ddd; }
+  .school-name { font-size: 24px; font-weight: bold; color: #1a237e; }
+  .school-sub { font-size: 14px; color: #666; margin-top: 4px; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .section-label { font-size: 13px; color: #666; margin-bottom: 8px; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input { flex: 1; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
+  .search-row input:focus { outline: none; border-color: #1a237e; }
+  button { padding: 10px 18px; background: #1a237e; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  button:hover { background: #283593; }
+  button.danger { background: #fff; color: #c62828; border: 1px solid #c62828; padding: 4px 10px; font-size: 12px; }
+  button.danger:hover { background: #ffebee; }
+  button.full { width: 100%; }
+  button.outline { background: #fff; color: #333; border: 1px solid #ccc; }
+  button.outline:hover { background: #f5f5f5; }
+  #result-box { display: none; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .result-valid { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  .result-invalid { background: #ffebee; border: 1px solid #ef9a9a; }
+  .result-title { font-size: 18px; font-weight: bold; margin-bottom: 0.75rem; }
+  .result-valid .result-title { color: #2e7d32; }
+  .result-invalid .result-title { color: #c62828; }
+  .detail-row { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-bottom: 1px solid #e0e0e0; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: #666; }
+  .detail-value { font-weight: bold; color: #222; }
+  .tab-row { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .tab { padding: 8px 16px; border: 1px solid #ccc; border-radius: 8px; font-size: 13px; cursor: pointer; background: #fff; color: #666; }
+  .tab.active { background: #1a237e; color: #fff; border-color: #1a237e; }
+  #admin-panel { display: none; }
+  .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .admin-grid input, .admin-grid select { width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 13px; }
+  .student-list { margin-top: 0.5rem; }
+  .student-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+  .student-item:last-child { border-bottom: none; }
+  .cert-badge { font-size: 11px; background: #e3f2fd; color: #1565c0; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .login-box { max-width: 320px; margin: 0 auto; }
+  .login-box input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; margin-bottom: 8px; }
+  .hint { font-size: 12px; color: #999; margin-top: 6px; }
+  .msg-success { color: #2e7d32; font-size: 13px; margin-top: 8px; }
+  .msg-error { color: #c62828; font-size: 13px; margin-top: 8px; }
+  @media (max-width: 480px) {
+    .admin-grid { grid-template-columns: 1fr; }
+    .school-name { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="school-header">
+    <div class="school-name">🎓 Columbas Computer College</div>
+    <div class="school-sub">Official Certificate Verification System</div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab active" onclick="showTab('verify',event)">🔍 Verify Certificate</button>
+    <button class="tab" onclick="showTab('admin',event)">🔒 Admin</button>
+  </div>
+
+  <!-- VERIFY PANEL -->
+  <div id="verify-panel">
+    <div class="card">
+      <div class="section-label">Enter certificate number to verify</div>
+      <div class="search-row">
+        <input type="text" id="cert-input" placeholder="e.g. CCC/001/2026"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter')verifyCert()" />
+        <button onclick="verifyCert()">Verify</button>
+      </div>
+      <div class="hint">The certificate number is printed at the bottom of the certificate</div>
+    </div>
+    <div id="result-box">
+      <div class="result-title" id="result-title"></div>
+      <div id="result-details"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin-panel">
+    <div id="login-panel">
+      <div class="card login-box">
+        <div class="section-label" style="margin-bottom:12px;font-weight:bold;">Admin Login</div>
+        <input type="password" id="admin-pass" placeholder="Enter admin password"
+          onkeydown="if(event.key==='Enter')adminLogin()" />
+        <button class="full" onclick="adminLogin()">Login</button>
+        <div id="login-error" class="msg-error" style="display:none;">Wrong password. Try again.</div>
+      </div>
+    </div>
+
+    <div id="admin-content" style="display:none;">
+      <div class="card">
+        <div class="section-label" style="margin-bottom:12px;font-weight:bold;">Add New Student</div>
+        <div class="admin-grid">
+          <input type="text" id="new-cert" placeholder="Cert No. e.g CCC/YGU/2020"
+            oninput="this.value=this.value.toUpperCase()" />
+          <input type="text" id="new-name" placeholder="Full name" />
+          <select id="new-course">
+            <option value="">Select course</option>
+            <option>Computer Packages</option>
+            <option>MS Office</option>
+            <option>Graphic Design</option>
+            <option>Internet & Email</option>
+            <option>Typing Skills</option>
+          </select>
+          <select id="new-grade">
+            <option value="">Select grade</option>
+            <option>Distinction</option>
+            <option>Credit</option>
+            <option>Pass</option>
+          </select>
+          <input type="text" id="new-year" placeholder="Year e.g. 2026" />
+        </div>
+        <button onclick="addStudent()">+ Add Student</button>
+        <div id="add-msg" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-label" style="margin-bottom:8px;font-weight:bold;">
+          Student Records (<span id="count">0</span>)
+        </div>
+        <div class="student-list" id="student-list"></div>
+      </div>
+
+      <button class="full outline" onclick="adminLogout()" style="margin-top:4px;">Logout</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========================================================
+// ADMIN PASSWORD — change this to your own secret word
+// ========================================================
+const ADMIN_PASSWORD = 'columbas2026';
+
+// ========================================================
+// STUDENT RECORDS — delete the sample ones below and add
+// your real students. Format:
+// { cert: 'CCC/001/2026', name: 'Full Name', course: 'Course Name', grade: 'Grade', year: '2026' }
+// ========================================================
+let students = [
+  { cert: 'CCC/FK74/2024', name: 'Fidel Kisero',    course: 'Computer Packages', grade: 'Distinction', year: '2024' },
+  { cert: 'CCC/002/2026', name: 'Mary Wanjiku',  course: 'MS Office',         grade: 'Credit',      year: '2026' },
+  { cert: 'CCC/003/2026', name: 'Grace Wangari', course: 'Computer Packages', grade: 'Pass',        year: '2026' },
+];
+
+function showTab(tab, event) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.closest('.tab').classList.add('active');
+  document.getElementById('verify-panel').style.display = tab === 'verify' ? 'block' : 'none';
+  document.getElementById('admin-panel').style.display  = tab === 'admin'  ? 'block' : 'none';
+  if (tab === 'admin') {
+    const loggedIn = sessionStorage.getItem('ccc_admin');
+    document.getElementById('login-panel').style.display   = loggedIn ? 'none'  : 'block';
+    document.getElementById('admin-content').style.display = loggedIn ? 'block' : 'none';
+    if (loggedIn) renderStudents();
+  }
+}
+
+function verifyCert() {
+  const val     = document.getElementById('cert-input').value.trim().toUpperCase();
+  const box     = document.getElementById('result-box');
+  const title   = document.getElementById('result-title');
+  const details = document.getElementById('result-details');
+  if (!val) return;
+  const found = students.find(s => s.cert === val);
+  box.style.display = 'block';
+  if (found) {
+    box.className  = 'result-valid';
+    title.innerHTML = '✅ Certificate Verified';
+    details.innerHTML = `
+      <div class="detail-row"><span class="detail-label">Certificate No.</span><span class="detail-value">${found.cert}</span></div>
+      <div class="detail-row"><span class="detail-label">Student Name</span><span class="detail-value">${found.name}</span></div>
+      <div class="detail-row"><span class="detail-label">Course</span><span class="detail-value">${found.course}</span></div>
+      <div class="detail-row"><span class="detail-label">Grade</span><span class="detail-value">${found.grade}</span></div>
+      <div class="detail-row"><span class="detail-label">Year</span><span class="detail-value">${found.year}</span></div>
+      <div class="detail-row"><span class="detail-label">Issued by</span><span class="detail-value">Columbas Computer College</span></div>
+    `;
+  } else {
+    box.className  = 'result-invalid';
+    title.innerHTML = '❌ Certificate Not Found';
+    details.innerHTML = `<p style="font-size:14px;color:#c62828;margin-top:4px;">
+      No record found for <strong>${val}</strong>. This certificate may be fake.
+      Contact Columbas Computer College to report.
+    </p>`;
+  }
+}
+
+function adminLogin() {
+  const pass = document.getElementById('admin-pass').value;
+  if (pass === ADMIN_PASSWORD) {
+    sessionStorage.setItem('ccc_admin', '1');
+    document.getElementById('login-panel').style.display   = 'none';
+    document.getElementById('admin-content').style.display = 'block';
+    document.getElementById('login-error').style.display   = 'none';
+    renderStudents();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+function adminLogout() {
+  sessionStorage.removeItem('ccc_admin');
+  document.getElementById('login-panel').style.display   = 'block';
+  document.getElementById('admin-content').style.display = 'none';
+  document.getElementById('admin-pass').value = '';
+}
+
+function addStudent() {
+  const cert   = document.getElementById('new-cert').value.trim().toUpperCase();
+  const name   = document.getElementById('new-name').value.trim();
+  const course = document.getElementById('new-course').value;
+  const grade  = document.getElementById('new-grade').value;
+  const year   = document.getElementById('new-year').value.trim();
+  const msg    = document.getElementById('add-msg');
+  if (!cert || !name || !course || !grade || !year) {
+    msg.style.display = 'block'; msg.className = 'msg-error';
+    msg.textContent = 'Please fill in all fields.'; return;
+  }
+  if (students.find(s => s.cert === cert)) {
+    msg.style.display = 'block'; msg.className = 'msg-error';
+    msg.textContent = 'Certificate number already exists.'; return;
+  }
+  students.push({ cert, name, course, grade, year });
+  msg.style.display = 'block'; msg.className = 'msg-success';
+  msg.textContent = `${name} added successfully!`;
+  document.getElementById('new-cert').value   = '';
+  document.getElementById('new-name').value   = '';
+  document.getElementById('new-course').value = '';
+  document.getElementById('new-grade').value  = '';
+  document.getElementById('new-year').value   = '';
+  renderStudents();
+  setTimeout(() => msg.style.display = 'none', 3000);
+}
+
+function deleteStudent(cert) {
+  if (confirm('Delete this student record?')) {
+    students = students.filter(s => s.cert !== cert);
+    renderStudents();
+  }
+}
+
+function renderStudents() {
+  const list = document.getElementById('student-list');
+  document.getElementById('count').textContent = students.length;
+  if (!students.length) {
+    list.innerHTML = '<p style="font-size:13px;color:#999;text-align:center;padding:1rem;">No students added yet.</p>';
+    return;
+  }
+  list.innerHTML = students.map(s => `
+    <div class="student-item">
+      <div>
+        <span class="cert-badge">${s.cert}</span>
+        <strong>${s.name}</strong>
+        <span style="color:#666;margin-left:6px;">${s.course} — ${s.grade}</span>
+      </div>
+      <button class="danger" onclick="deleteStudent('${s.cert}')">🗑 Delete</button>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
